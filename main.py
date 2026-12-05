@@ -13,6 +13,10 @@ The call: after a liquidation flush of this size, forced selling is
 largely exhausted, so a retest of the $42,000 low holds and the bounce
 extends toward $50,000 within 48 hours. Pure stdlib, no network, no
 clock, no randomness — the output is fully deterministic.
+
+Validation: the entry is checked before writing — length within
+MIN_CHARS..MAX_CHARS (expected 125 characters), exactly one line,
+and no leading or trailing whitespace.
 """
 
 import os
@@ -23,6 +27,10 @@ BOUNCE_LEVEL_USD = 45_000
 TARGET_USD = 50_000
 LIQUIDATIONS_24H_USD_B = 3.62
 TIMEFRAME_HOURS = 48
+
+# Bounty entry limits: a single line, 1-160 characters.
+MIN_CHARS = 1
+MAX_CHARS = 160
 
 ENTRY = (
     "Bitcoin retests $42,000 within 48 hours, then bounces toward "
@@ -35,9 +43,23 @@ def build_entry():
     return ENTRY
 
 
+def validate_entry(entry):
+    """Check the entry is one clean line within the length limits."""
+    assert MIN_CHARS <= len(entry) <= MAX_CHARS, (
+        f"entry must be {MIN_CHARS}-{MAX_CHARS} characters, "
+        f"got {len(entry)}"
+    )
+    assert "\n" not in entry and "\r" not in entry, (
+        "entry must be a single line"
+    )
+    assert entry == entry.strip(), (
+        "entry must not start or end with whitespace"
+    )
+    return entry
+
+
 def main():
-    entry = build_entry()
-    assert 1 <= len(entry) <= 160, "entry must be 1-160 characters"
+    entry = validate_entry(build_entry())
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
